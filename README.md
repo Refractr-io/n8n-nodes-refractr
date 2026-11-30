@@ -6,29 +6,60 @@ The node sends results it's confident about to one output and doubtful ones to a
 
 It also prepares files before upload, in n8n and at no cost: it takes a binary field, a URL or a base64 string, sends only the PDF pages you pick, shrinks large photos and scans, and sends text and HTML files as text.
 
-## Why not the Information Extractor?
+The node is verified by n8n, so it works on n8n Cloud and on self-hosted instances.
 
-We ran the same 11 public test invoices (7 fields each) through n8n's Information Extractor and through this node:
+[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
+
+[Accuracy and speed](#accuracy-and-speed) · [Installation](#installation) · [Operations](#operations) · [Credentials](#credentials) · [Company and data handling](#company-and-data-handling) · [Usage](#usage) · [Compatibility](#compatibility) · [Resources](#resources)
+
+## Accuracy and speed
+
+Refractr runs its own extraction model, not a general-purpose LLM. On [DocFieldBench](https://refractr.io/docfieldbench/), an open benchmark of 260 real documents (invoices, receipts, bank statements, delivery notes, payslips, court opinions, SEC filings and government forms), it scores 93.4 out of 100 at a median of 0.7 seconds per document:
+
+| System | Score | Median time per document |
+|---|---|---|
+| Gemini 3.8 Flash | 94.6 | 7.2 s |
+| **Refractr** | **93.4** | **0.7 s** |
+| DeepSeek v4.1 Flash | 93.2 | 3.0 s |
+| Mistral Large 4 | 91.4 | 27.4 s |
+| GPT-5.4 mini | 86.2 | 2.2 s |
+| Ministral 8B | 85.5 | 3.3 s |
+| Llama 3.1 8B | 73.9 | 0.5 s |
+| NuExtract 2.0 (2B) | 58.6 | 1.4 s |
+| GLiNER2 (base) | 24.2 | 0.5 s |
+
+That is on par with Gemini 3.8 Flash and DeepSeek v4.1 Flash, ahead of Mistral Large 4, and the most accurate European model tested. On this benchmark a wrong or invented value costs a point, and a field correctly left empty earns one.
+
+The documents, the answer key and the scoring code are open, so you can rerun the benchmark or add your own system:
+
+- Leaderboard and method: [refractr.io/docfieldbench](https://refractr.io/docfieldbench/)
+- Repository: [github.com/Refractr-io/DocFieldBench](https://github.com/Refractr-io/DocFieldBench)
+
+DocFieldBench v1.0.0, 18 November 2026. The Refractr row is the model live since 23 November 2026. Refractr's time is measured on its own server; the hosted models' times include their API round trip.
+
+**Confidence scores.** On the benchmark's real files, single-value fields scoring below 0.90 are 10% of the fields and hold 82% of the errors. Fields at 0.90 or above are 99.5% right. That is why **Route by Confidence** uses 0.9 as its default threshold.
+
+### Compared with n8n's Information Extractor
+
+We also ran 11 public test invoices (7 fields each) through n8n's Information Extractor and through this node:
 
 | | Refractr node | Information Extractor + gpt-5-mini | Information Extractor + gpt-4o-mini |
 |---|---|---|---|
-| Fields right | **93%** | 93% | 80% |
+| Fields right | **95%** | 93% | 80% |
 | Invoices fully right | **8 of 11** | 7 of 11 | 3 of 11 |
-| Time per document | **0.5–1.6 s** | 4–7 s | 1.3–2 s |
+| Time per document | **0.6–1.5 s** | 4–7 s | 1.3–2 s |
 | Scanned PDF (no text layer) | **Read with OCR** | Workflow stops | Workflow stops |
 | Confidence per field | **Yes** | No | No |
 | Routes doubtful results to review | **Built in** | Build it yourself | Build it yourself |
 | Needs an LLM credential and a prompt | **No** | Yes | Yes |
 
-The Information Extractor used its default setup (fields from attribute descriptions) on n8n Cloud 2.42.6, 12 October 2026; Refractr was measured on 26 October 2026. Fields right counts exact values in the expected format, such as `YYYY-MM-DD` dates and numeric amounts.
-
-[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
-
-[Installation](#installation) · [Operations](#operations) · [Credentials](#credentials) · [Usage](#usage) · [Compatibility](#compatibility) · [Resources](#resources)
+The Information Extractor used its default setup (fields from attribute descriptions) on n8n Cloud 2.42.6, 12 October 2026; Refractr was measured on 30 November 2026. Fields right counts exact values in the format each one documents: dates as `DD/MM/YYYY` for Refractr and `YYYY-MM-DD` for the Information Extractor, and amounts as numbers. Eleven invoices is a small sample, so read the accuracy rows as on par with gpt-5-mini; DocFieldBench above is the larger test.
 
 ## Installation
 
-Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation, and install `n8n-nodes-refractr`.
+As the instance owner or an admin, open the nodes panel on the canvas, search for **Refractr**, select it under **More from the community** and select **Install**. See [Install verified community nodes](https://docs.n8n.io/integrations/community-nodes/installation-and-management/install-verified-community-nodes) in the n8n documentation.
+
+On a self-hosted instance you can also install `n8n-nodes-refractr` from npm, as described in the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation-and-management).
 
 ## Operations
 
@@ -50,6 +81,16 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 Every account gets 20 free extractions per day, or 100 per day if you allow your documents to be used for training.
 
+To try Refractr before signing up, use the [live demo](https://refractr.io/#demo) on your own document. It needs no account.
+
+## Company and data handling
+
+Refractr is built and run by Refractr B.V. in the Netherlands (KvK 42191009).
+
+- The extraction model is Refractr's own and runs on its own hardware in the Netherlands. Documents are not sent to OpenAI, Anthropic or any other model provider.
+- Documents and results are not stored after your request is answered, unless you opt in to model training. A result from **Submit and Poll** is held for a limited time so the node can collect it.
+- A data processing agreement is available on request. Details for IT and security reviewers are on the [security page](https://refractr.io/security/).
+
 ## Usage
 
 ### Defining the fields
@@ -66,7 +107,7 @@ For lists of objects, such as invoice line items, set **Schema Definition** to *
 }
 ```
 
-Dates always come back as `YYYY-MM-DD`, and amounts as bare numbers (`1249.0`, not `"EUR 1,249.00"`).
+Dates come back day first, as `DD/MM/YYYY`, whatever the format in the document, and amounts as bare numbers (`1249.0`, not `"EUR 1,249.00"`). To turn a date into `YYYY-MM-DD`, use an expression such as `{{ DateTime.fromFormat($json.data.invoice_date, 'dd/MM/yyyy').toISODate() }}`.
 
 ### Input
 
@@ -154,6 +195,9 @@ npm run lint
 ## Resources
 
 - [Refractr API documentation](https://refractr.io/docs/)
+- [DocFieldBench leaderboard and method](https://refractr.io/docfieldbench/)
+- [DocFieldBench repository](https://github.com/Refractr-io/DocFieldBench): documents, answer key and scoring code
+- [Security and data handling](https://refractr.io/security/)
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
 
 ## Version history

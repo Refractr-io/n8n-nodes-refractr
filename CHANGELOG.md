@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- README: DocFieldBench results with links to the benchmark page and repository, the Information Extractor comparison rerun on the current model, company and data handling, and the install steps for a verified node.
+- The Date field type and the README now say `DD/MM/YYYY`, the format the API returns. No changes to how the node works.
+
 ## 0.2.1
 
 - README: comparison with n8n's Information Extractor, and the free tier corrected to 20 extractions a day (100 with the training opt-in). No changes to the node.

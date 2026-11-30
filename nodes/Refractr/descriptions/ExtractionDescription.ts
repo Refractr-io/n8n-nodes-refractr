@@ -194,7 +194,7 @@ export const extractionFields: INodeProperties[] = [
 							{
 								name: 'Date',
 								value: 'date',
-								description: 'YYYY-MM-DD, whatever the format in the document',
+								description: 'DD/MM/YYYY, whatever the format in the document',
 							},
 							{ name: 'Integer', value: 'int', description: 'A whole number, such as a quantity' },
 							{ name: 'List of Dates', value: 'date[]' },
